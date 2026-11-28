@@ -269,7 +269,7 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = MyApp/Info.plist;
+				INFOPLIST_FILE = "Batch MD Converter/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Batch MD Converter";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Required for audio transcription from media files.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Required to transcribe speech in video files.";
@@ -310,7 +310,7 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = MyApp/Info.plist;
+				INFOPLIST_FILE = "Batch MD Converter/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Batch MD Converter";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Required for audio transcription from media files.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Required to transcribe speech in video files.";

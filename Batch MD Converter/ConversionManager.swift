@@ -7,7 +7,7 @@ import Observation
 struct ConversionItem: Identifiable, Equatable {
     let id = UUID()
     let sourceURL: URL
-    let targetMDURL: URL
+    var targetMDURL: URL
     let category: FileCategory
     var isExistingMD: Bool = false
     var status: ItemStatus = .pending
@@ -64,6 +64,16 @@ final class ConversionManager {
 
     var selectedFolderURL: URL?
     var exportToDuplicateFolder: Bool = false
+    var addCustomSuffix: Bool = false {
+        didSet {
+            refreshTargetURLs()
+        }
+    }
+    var customSuffix: String = "_converted" {
+        didSet {
+            refreshTargetURLs()
+        }
+    }
     var includeSubfolders: Bool = true
     var overwriteExisting: Bool = false
     var processDocuments: Bool = true
@@ -133,20 +143,40 @@ final class ConversionManager {
     }
 
     func destinationMDURL(for fileURL: URL, isExistingMD: Bool) -> URL {
+        let suffix = (addCustomSuffix && !customSuffix.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            ? customSuffix.trimmingCharacters(in: .whitespacesAndNewlines)
+            : ""
+
         if exportToDuplicateFolder, let extractFolder = extractFolderURL, let folderURL = selectedFolderURL {
             let rel = relativePath(of: fileURL, relativeTo: folderURL)
             let target = extractFolder.appendingPathComponent(rel)
             if isExistingMD {
                 return target
             } else {
-                return target.deletingPathExtension().appendingPathExtension("md")
+                let baseName = (target.lastPathComponent as NSString).deletingPathExtension
+                let newFileName = "\(baseName)\(suffix).md"
+                return target.deletingLastPathComponent().appendingPathComponent(newFileName)
             }
         } else {
-            if fileURL.pathExtension.isEmpty {
-                return fileURL.appendingPathExtension("md")
+            if isExistingMD {
+                return fileURL
             } else {
-                return fileURL.deletingPathExtension().appendingPathExtension("md")
+                let baseName = fileURL.pathExtension.isEmpty
+                    ? fileURL.lastPathComponent
+                    : fileURL.deletingPathExtension().lastPathComponent
+                let newFileName = "\(baseName)\(suffix).md"
+                return fileURL.deletingLastPathComponent().appendingPathComponent(newFileName)
             }
+        }
+    }
+
+    func refreshTargetURLs() {
+        guard !isConverting else { return }
+        for index in items.indices {
+            items[index].targetMDURL = destinationMDURL(
+                for: items[index].sourceURL,
+                isExistingMD: items[index].isExistingMD
+            )
         }
     }
 

@@ -182,49 +182,81 @@ struct ContentView: View {
             }
 
             // Options & Filter toggles
-            HStack(spacing: 18) {
-                // Duplicate folder option with checkmark
-                Toggle(isOn: $manager.exportToDuplicateFolder) {
-                    Label("Create duplicate folder with suffix 'MD extract'", systemImage: "arrow.triangle.branch")
-                        .fontWeight(manager.exportToDuplicateFolder ? .medium : .regular)
-                }
-                .onChange(of: manager.exportToDuplicateFolder) {
-                    manager.scanFolder()
-                }
-                .help("Does not modify the source folder. Creates a mirror folder suffixed with 'MD extract' copying the whole folder structure with only MD files.")
-
-                Divider()
-                    .frame(height: 16)
-
-                Toggle("Include Subfolders", isOn: $manager.includeSubfolders)
-                    .onChange(of: manager.includeSubfolders) {
+            VStack(alignment: .leading, spacing: 8) {
+                // Row 1: Target Folder & Filter categories
+                HStack(spacing: 16) {
+                    // Duplicate folder option with checkmark
+                    Toggle(isOn: $manager.exportToDuplicateFolder) {
+                        Label("Create duplicate folder with suffix 'MD extract'", systemImage: "arrow.triangle.branch")
+                            .fontWeight(manager.exportToDuplicateFolder ? .medium : .regular)
+                    }
+                    .onChange(of: manager.exportToDuplicateFolder) {
                         manager.scanFolder()
                     }
+                    .help("Does not modify the source folder. Creates a mirror folder suffixed with 'MD extract' copying the whole folder structure with only MD files.")
 
-                Toggle("Overwrite Existing .md", isOn: $manager.overwriteExisting)
+                    Divider()
+                        .frame(height: 16)
 
-                Divider()
-                    .frame(height: 16)
+                    Toggle("Include Subfolders", isOn: $manager.includeSubfolders)
+                        .onChange(of: manager.includeSubfolders) {
+                            manager.scanFolder()
+                        }
 
-                Text("Convert:")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                    Toggle("Overwrite Existing .md", isOn: $manager.overwriteExisting)
 
-                Toggle("Docs", isOn: $manager.processDocuments)
-                    .onChange(of: manager.processDocuments) { manager.scanFolder() }
+                    Divider()
+                        .frame(height: 16)
 
-                Toggle("PDFs", isOn: $manager.processPDFs)
-                    .onChange(of: manager.processPDFs) { manager.scanFolder() }
+                    Text("Convert:")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
 
-                Toggle("Images", isOn: $manager.processImages)
-                    .onChange(of: manager.processImages) { manager.scanFolder() }
+                    Toggle("Docs", isOn: $manager.processDocuments)
+                        .onChange(of: manager.processDocuments) { manager.scanFolder() }
 
-                Toggle("Videos", isOn: $manager.processVideos)
-                    .onChange(of: manager.processVideos) { manager.scanFolder() }
+                    Toggle("PDFs", isOn: $manager.processPDFs)
+                        .onChange(of: manager.processPDFs) { manager.scanFolder() }
 
-                Spacer()
+                    Toggle("Images", isOn: $manager.processImages)
+                        .onChange(of: manager.processImages) { manager.scanFolder() }
+
+                    Toggle("Videos", isOn: $manager.processVideos)
+                        .onChange(of: manager.processVideos) { manager.scanFolder() }
+
+                    Spacer()
+                }
+                .font(.caption)
+
+                // Row 2: Suffix for search / filter
+                HStack(spacing: 10) {
+                    Toggle(isOn: $manager.addCustomSuffix) {
+                        Label("Add filter suffix for search/cleanup:", systemImage: "line.3.horizontal.decrease.circle")
+                            .fontWeight(manager.addCustomSuffix ? .medium : .regular)
+                    }
+                    .help("Appends a suffix to each created Markdown file so you can easily filter, search, or batch delete them later in macOS Finder or Spotlight.")
+
+                    if manager.addCustomSuffix {
+                        HStack(spacing: 6) {
+                            TextField("_converted", text: $manager.customSuffix)
+                                .textFieldStyle(.roundedBorder)
+                                .frame(width: 140)
+                                .disabled(manager.isConverting)
+
+                            let effective = manager.customSuffix.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "_converted" : manager.customSuffix.trimmingCharacters(in: .whitespacesAndNewlines)
+                            Text("Example: filename\(effective).md")
+                                .foregroundColor(.secondary)
+                                .italic()
+                        }
+                    } else {
+                        Text("Append a suffix (e.g. _converted) to newly created files to search or filter them in Finder")
+                            .foregroundColor(.secondary.opacity(0.8))
+                    }
+
+                    Spacer()
+                }
+                .font(.caption)
             }
-            .font(.caption)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
@@ -490,9 +522,10 @@ struct ContentView: View {
         guard let folderURL = manager.selectedFolderURL else { return item.sourceURL.path }
         let rel = manager.relativePath(of: item.sourceURL, relativeTo: folderURL)
         if manager.exportToDuplicateFolder, let extractFolder = manager.extractFolderURL {
-            return "\(rel)  →  [\(extractFolder.lastPathComponent)/\(rel.hasSuffix(".md") ? rel : (rel as NSString).deletingPathExtension + ".md")]"
+            let destRel = manager.relativePath(of: item.targetMDURL, relativeTo: extractFolder)
+            return "\(rel)  →  [\(extractFolder.lastPathComponent)/\(destRel)]"
         }
-        return rel
+        return "\(rel)  →  \(item.targetMDURL.lastPathComponent)"
     }
 
     // MARK: - Placeholders
